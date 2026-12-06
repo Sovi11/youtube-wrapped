@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YouTube Wrapped</title>
+<style>
+  :root {
+    --ink: #ffffff;
+    --ink-2: rgba(255,255,255,.78);
+    --ink-3: rgba(255,255,255,.55);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b0b0f; color: var(--ink); font-family: var(--font); overflow: hidden; }
+  button { font: inherit; cursor: pointer; }
+
+  /* ---------- Landing ---------- */
+  #landing {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px; padding: 32px; text-align: center;
+    background: radial-gradient(1200px 700px at 20% 10%, #ff2d55 0%, transparent 55%),
+                radial-gradient(900px 600px at 90% 90%, #7b2cff 0%, transparent 55%), #0b0b0f;
+  }
+  #landing h1 { font-size: clamp(44px, 9vw, 96px); font-weight: 900; letter-spacing: -0.04em; line-height: .95; }
+  #landing h1 span { display: block; color: #ff2d55; -webkit-text-stroke: 0; }
+  #landing p.lead { max-width: 560px; color: var(--ink-2); font-size: 17px; line-height: 1.5; }
+  #drop {
+    width: min(560px, 100%); padding: 34px 24px; border-radius: 24px;
+    border: 2px dashed rgba(255,255,255,.35); background: rgba(255,255,255,.06);
+    transition: background .2s, border-color .2s, transform .2s;
+  }
+  #drop.over { background: rgba(255,255,255,.14); border-color: #fff; transform: scale(1.02); }
+  #drop strong { display: block; font-size: 20px; margin-bottom: 6px; }
+  #drop small { color: var(--ink-3); font-size: 14px; line-height: 1.5; display: block; }
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+  .btn {
+    border: 0; border-radius: 999px; padding: 13px 24px; font-weight: 700; font-size: 15px;
+    background: #fff; color: #111; transition: transform .15s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.ghost { background: rgba(255,255,255,.12); color: #fff; }
+  details.help { max-width: 560px; color: var(--ink-2); font-size: 14px; text-align: left; line-height: 1.6; }
+  details.help summary { cursor: pointer; text-align: center; color: var(--ink); font-weight: 600; }
+  details.help ol { margin: 12px 0 0 20px; }
+  details.help code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; }
+  #status { color: var(--ink-2); font-size: 14px; min-height: 20px; }
+  #year-pick { display: none; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  #year-pick.show { display: flex; }
+  .privacy { color: var(--ink-3); font-size: 12px; }
+
+  /* ---------- Story ---------- */
+  #story { position: fixed; inset: 0; display: none; }
+  #story.show { display: block; }
+  .bars { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 5px; z-index: 20; }
+  .bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .bars i b { display: block; height: 100%; width: 0; background: #fff; }
+  .bars i.done b { width: 100%; }
+  .bars i.on b { width: 100%; transition: width .5s ease; }
+  .top-ctl { position: absolute; top: 28px; right: 18px; z-index: 21; display: flex; gap: 8px; }
+  .top-ctl button { background: rgba(0,0,0,.25); border: 0; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+  .tap { position: absolute; top: 0; bottom: 0; z-index: 10; }
+  .tap.l { left: 0; width: 30%; } .tap.r { right: 0; width: 70%; }
+
+  .slide {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    padding: 80px max(28px, calc(50vw - 300px)) 60px; opacity: 0; pointer-events: none;
+    transition: opacity .45s ease;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+  .slide.active .in { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+  .slide.active .in.d1 { animation-delay: .15s; }
+  .slide.active .in.d2 { animation-delay: .35s; }
+  .slide.active .in.d3 { animation-delay: .6s; }
+  .slide.active .in.d4 { animation-delay: .85s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  .slide .interactive { position: relative; z-index: 15; }
+
+  .kicker { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 14px; }
+  .huge { font-size: clamp(72px, 18vw, 150px); font-weight: 900; letter-spacing: -0.05em; line-height: .9; font-variant-numeric: tabular-nums; }
+  .big { font-size: clamp(36px, 8vw, 64px); font-weight: 900; letter-spacing: -0.035em; line-height: 1.02; overflow-wrap: anywhere; }
+  .huge + .mid { margin-top: 10px; }
+  .mid { font-size: clamp(22px, 4.6vw, 30px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+  .sub { font-size: 18px; color: var(--ink-2); line-height: 1.45; margin-top: 16px; }
+  .sub b { color: var(--ink); }
+
+  .rank { list-style: none; margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+  .rank li { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px;
+    background: rgba(0,0,0,.18); border-radius: 16px; padding: 14px 16px; }
+  .rank .n { font-size: 26px; font-weight: 900; color: var(--ink-3); }
+  .rank .t { font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank .c { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .rank li:first-child { background: rgba(255,255,255,.95); color: #111; }
+  .rank li:first-child .n, .rank li:first-child .c { color: #111; }
+
+  .thumb { width: 100%; max-width: 480px; aspect-ratio: 16/9; object-fit: cover; border-radius: 18px; margin-bottom: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+
+  /* chart */
+  .chart { margin-top: 26px; position: relative; }
+  .chart .plot { display: flex; align-items: flex-end; gap: 2px; height: 180px; border-bottom: 1px solid rgba(255,255,255,.35); }
+  .chart .col { flex: 1; height: 100%; display: flex; align-items: flex-end; position: relative; }
+  .chart .col span { display: block; width: 100%; border-radius: 4px 4px 0 0; background: rgba(255,255,255,.42); min-height: 2px; transition: height .8s cubic-bezier(.2,.8,.2,1); }
+  .chart .col.peak span { background: #fff; }
+  .chart .col:hover span { background: rgba(255,255,255,.75); }
+  .chart .col.peak:hover span { background: #fff; }
+  .chart .xl { display: flex; gap: 2px; margin-top: 6px; }
+  .chart .xl em { flex: 1; text-align: center; font-style: normal; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: #111; color: #fff; font-size: 13px; padding: 7px 10px; border-radius: 8px;
+    white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; transition: opacity .12s; z-index: 30; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .tip.show { opacity: 1; }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 26px; }
+  .tile { background: rgba(0,0,0,.18); border-radius: 18px; padding: 18px; }
+  .tile .v { font-size: 40px; font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .tile .l { font-size: 14px; color: var(--ink-2); margin-top: 4px; line-height: 1.35; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .chips span { background: rgba(0,0,0,.2); border-radius: 999px; padding: 9px 15px; font-weight: 700; font-size: 16px; }
+  .chips span:first-child { background: #fff; color: #111; }
+
+  .emoji { font-size: 84px; margin-bottom: 10px; }
+  .end-btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+
+  /* backgrounds */
+  .g1 { background: linear-gradient(160deg, #ff2d55, #ff7a00); }
+  .g2 { background: linear-gradient(160deg, #7b2cff, #ff2d8a); }
+  .g3 { background: linear-gradient(160deg, #0f9b8e, #1e3c72); }
+  .g4 { background: linear-gradient(160deg, #111, #3a0a12); }
+  .g5 { background: linear-gradient(160deg, #ff7a00, #c2185b); }
+  .g6 { background: linear-gradient(160deg, #1d4ed8, #7c3aed); }
+  .g7 { background: linear-gradient(160deg, #0b1026, #312e81); }
+  .g8 { background: linear-gradient(160deg, #16a34a, #0e7490); }
+  .g9 { background: linear-gradient(160deg, #db2777, #7c2d12); }
+  .g10 { background: linear-gradient(160deg, #f59e0b, #dc2626); }
+  .g12 { background: linear-gradient(160deg, #0ea5e9, #6d28d9); }
+  .g13 { background: linear-gradient(160deg, #be123c, #1e1b4b); }
+  .g14 { background: linear-gradient(160deg, #065f46, #111827); }
+  .rank .t small { font-weight: 500; opacity: .6; font-size: .85em; }
+  .g11 { background: radial-gradient(900px 600px at 30% 20%, #ff2d55, transparent 60%), radial-gradient(800px 600px at 80% 90%, #7b2cff, transparent 60%), #0b0b0f; }
+
+  @media (max-width: 520px) {
+    .rank .t { font-size: 16px; }
+    .tile .v { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<section id="landing">
+  <h1>YouTube<span>Wrapped</span></h1>
+  <p class="lead">Your year on YouTube, told as a story. Drop in your Google Takeout watch history and see what you actually spent the year watching.</p>
+
+  <label id="drop">
+    <strong>Drop your <code>watch-history.json</code> here</strong>
+    <small>Optional: drop <code>search-history.json</code> too, for your top searches.<br>The <code>.html</code> versions work as well, but JSON is faster.</small>
+    <input id="file" type="file" accept=".json,.html,.htm" multiple hidden>
+    <div class="btn-row">
+      <span class="btn" role="button">Choose files</span>
+      <button class="btn ghost" id="demo" type="button">Try with demo data</button>
+    </div>
+  </label>
+
+  <div id="status"></div>
+  <div id="year-pick"></div>
+
+  <details class="help">
+    <summary>How do I get my watch history?</summary>
+    <ol>
+      <li>Go to <b>takeout.google.com</b> and click <b>Deselect all</b>.</li>
+      <li>Scroll to <b>YouTube and YouTube Music</b> and tick it.</li>
+      <li>Click <b>Multiple formats</b> and set <b>History</b> to <b>JSON</b>.</li>
+      <li>Click <b>All YouTube data included</b>, deselect everything, then tick only <b>history</b>.</li>
+      <li>Create the export. When the email arrives, unzip it and find <code>Takeout/YouTube and YouTube Music/history/</code>.</li>
+    </ol>
+  </details>
+  <p class="privacy">Everything runs in this browser tab. Your history never leaves your computer.</p>
+</section>
+
+<section id="story">
+  <div class="bars" id="bars"></div>
+  <div class="top-ctl"><button id="restart" type="button">↺ Restart</button><button id="close" type="button">✕</button></div>
+  <div class="tap l" id="tapL"></div>
+  <div class="tap r" id="tapR"></div>
+  <div id="slides"></div>
+</section>
+
+<div class="tip" id="tip"></div>
+
+<script>
+/* =====================================================================
+   Parsing
+   ===================================================================== */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function videoIdFrom(url) {
+  if (!url) return null;
+  const m = url.match(/[?&]v=([\w-]{6,})/) || url.match(/youtu\.be\/([\w-]{6,})/) || url.match(/shorts\/([\w-]{6,})/);
+  return m ? m[1] : null;
+}
+
+function fromJsonEntry(e) {
+  const title = e.title || '';
+  const isAd = Array.isArray(e.details) && e.details.some(d => /Google Ads/i.test(d.name || ''));
+  const time = new Date(e.time);
+  if (isNaN(time)) return null;
+  if (title.startsWith('Searched for ')) {
+    return { kind: 'search', query: title.slice(13), time };
+  }
+  if (!title.startsWith('Watched ')) return null;
+  const sub = (e.subtitles && e.subtitles[0]) || {};
+  return {
+    kind: 'watch',
+    title: title.slice(8),
+    videoId: videoIdFrom(e.titleUrl),
+    channel: sub.name || null,
+    time,
+    music: e.header === 'YouTube Music',
+    ad: isAd,
+  };
+}
+
+const MON_IDX = Object.fromEntries(MONTHS.map((m, i) => [m.toLowerCase(), i]));
+function parseTakeoutDate(s) {
+  s = s.replace(/[  ]/g, ' ').trim();
+  let m = s.match(/\b([A-Za-z]{3})[a-z]*\.? (\d{1,2}), (\d{4}),? (\d{1,2}):(\d{2}):(\d{2})\s*([AP]M)?/i);
+  let y, mo, d, h, mi, se, ap;
+  if (m) { [, mo, d, y, h, mi, se, ap] = m; }
+  else {
+    m = s.match(/\b(\d{1,2}) ([A-Za-z]{3})[a-z]*\.? (\d{4}),? (\d{1,2}):(\d{2}):(\d{2})\s*([AP]M)?/i);
+    if (!m) return null;
+    [, d, mo, y, h, mi, se, ap] = m;
+  }
+  const mIdx = MON_IDX[mo.toLowerCase()];
+  if (mIdx === undefined) return null;
+  h = +h;
+  if (ap) { ap = ap.toUpperCase(); if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0; }
+  return new Date(+y, mIdx, +d, h, +mi, +se);
+}
+
+function parseHtml(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const out = [];
+  doc.querySelectorAll('.outer-cell').forEach(cell => {
+    const header = (cell.querySelector('.header-cell') || {}).textContent || '';
+    const body = cell.querySelector('.content-cell');
+    if (!body) return;
+    const links = body.querySelectorAll('a');
+    const raw = [...body.childNodes].map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    const time = parseTakeoutDate(raw);
+    if (!time) return;
+    const details = cell.textContent;
+    if (/^Searched for/i.test(raw)) {
+      out.push({ kind: 'search', query: links[0] ? links[0].textContent : raw.replace(/^Searched for\s*/i, ''), time });
+    } else if (/^Watched/i.test(raw) && links[0]) {
+      out.push({
+        kind: 'watch',
+        title: links[0].textContent,
+        videoId: videoIdFrom(links[0].getAttribute('href')),
+        channel: links[1] ? links[1].textContent : null,
+        time,
+        music: /YouTube Music/.test(header),
+        ad: /From Google Ads/i.test(details),
+      });
+    }
+  });
+  return out;
+}
+
+async function parseFile(file) {
+  const text = await file.text();
+  const trimmed = text.trimStart();
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    const data = JSON.parse(trimmed);
+    const arr = Array.isArray(data) ? data : [];
+    return arr.map(fromJsonEntry).filter(Boolean);
+  }
+  return parseHtml(text);
+}
+
+/* =====================================================================
+   Stats
+   ===================================================================== */
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function computeStats(all, year) {
+  const watches = all.filter(e => e.kind === 'watch' && !e.ad && e.time.getFullYear() === year)
+                     .sort((a, b) => a.time - b.time);
+  const searches = all.filter(e => e.kind === 'search' && e.time.getFullYear() === year);
+  if (!watches.length) return null;
+
+  // Estimated watch time: gap to the next watch, capped. Takeout has no durations.
+  const CAP = 20 * 60e3, LAST = 6 * 60e3;
+  let ms = 0;
+  for (let i = 0; i < watches.length; i++) {
+    const gap = i + 1 < watches.length ? watches[i+1].time - watches[i].time : Infinity;
+    ms += Math.min(gap > CAP ? LAST : gap, CAP);
+  }
+  const minutes = Math.round(ms / 60e3);
+
+  const tally = (arr, key) => {
+    const m = new Map();
+    for (const x of arr) { const k = key(x); if (k == null) continue; m.set(k, (m.get(k) || 0) + 1); }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+
+  const channels = tally(watches.filter(w => !w.music), w => w.channel);
+  const videos = tally(watches, w => w.videoId);
+  const titleOf = new Map(); const chanOf = new Map();
+  for (const w of watches) if (w.videoId) {
+    if (!/^https?:/.test(w.title)) titleOf.set(w.videoId, w.title);
+    if (w.channel) chanOf.set(w.videoId, w.channel);
+  }
+  const topVideoEntry = videos.find(([id]) => titleOf.has(id));
+  const topVideo = topVideoEntry ? { id: topVideoEntry[0], count: topVideoEntry[1], title: titleOf.get(topVideoEntry[0]), channel: chanOf.get(topVideoEntry[0]) } : null;
+
+  const musicWatches = watches.filter(w => w.music);
+  const artists = tally(musicWatches, w => w.channel && w.channel.replace(/ - Topic$/, ''));
+
+  const hours = Array(24).fill(0), months = Array(12).fill(0), dow = Array(7).fill(0);
+  const perDay = new Map();
+  for (const w of watches) {
+    hours[w.time.getHours()]++; months[w.time.getMonth()]++; dow[w.time.getDay()]++;
+    const k = dayKey(w.time); perDay.set(k, (perDay.get(k) || 0) + 1);
+  }
+  const peakHour = hours.indexOf(Math.max(...hours));
+  const peakMonth = months.indexOf(Math.max(...months));
+  const peakDow = dow.indexOf(Math.max(...dow));
+  const night = watches.filter(w => { const h = w.time.getHours(); return h >= 23 || h < 4; }).length;
+
+  const [bigDayKey, bigDayCount] = [...perDay.entries()].sort((a, b) => b[1] - a[1])[0];
+
+  // Longest streak of consecutive days
+  const days = [...perDay.keys()].sort();
+  let best = 1, cur = 1, bestEnd = days[0];
+  for (let i = 1; i < days.length; i++) {
+    const prev = new Date(days[i-1] + 'T12:00'), now = new Date(days[i] + 'T12:00');
+    cur = Math.round((now - prev) / 864e5) === 1 ? cur + 1 : 1;
+    if (cur > best) { best = cur; bestEnd = days[i]; }
+  }
+
+  // ---- Extra nuggets ----
+  const longestRun = keys => {
+    const ks = [...keys].sort(); let b = 1, c = 1, end = ks[0];
+    for (let i = 1; i < ks.length; i++) {
+      c = Math.round((new Date(ks[i] + 'T12:00') - new Date(ks[i-1] + 'T12:00')) / 864e5) === 1 ? c + 1 : 1;
+      if (c > b) { b = c; end = ks[i]; }
+    }
+    return { len: b, end: new Date(end + 'T12:00') };
+  };
+  const nonMusic = watches.filter(w => !w.music);
+  const topVideos = tally(nonMusic.filter(w => titleOf.has(w.videoId)), w => w.videoId).slice(0, 3)
+    .map(([id, c]) => ({ id, count: c, title: titleOf.get(id), channel: chanOf.get(id) }));
+  const songOf = id => ({ title: titleOf.get(id), artist: (chanOf.get(id) || '').replace(/ - Topic$/, '') });
+  const topSongs = tally(musicWatches.filter(w => titleOf.has(w.videoId)), w => w.videoId).slice(0, 5)
+    .map(([id, c]) => ({ ...songOf(id), count: c }));
+  const songDays = new Map();
+  for (const w of musicWatches) if (titleOf.has(w.videoId)) {
+    if (!songDays.has(w.videoId)) songDays.set(w.videoId, new Set());
+    songDays.get(w.videoId).add(dayKey(w.time));
+  }
+  let songStreak = null;
+  for (const [id, ks] of songDays) { const r = longestRun(ks); if (!songStreak || r.len > songStreak.len) songStreak = { ...r, ...songOf(id) }; }
+
+  const peakOf = arr => { const h = Array(24).fill(0); arr.forEach(w => h[w.time.getHours()]++); return h.indexOf(Math.max(...h)); };
+  const musicPeak = musicWatches.length ? peakOf(musicWatches) : null, videoPeak = nonMusic.length ? peakOf(nonMusic) : null;
+
+  // Sessions: plays less than 30 minutes apart
+  let binge = null, sessions = 0;
+  for (let i = 0, start = 0; i < watches.length; i++) {
+    const endHere = i + 1 === watches.length || watches[i+1].time - watches[i].time > 30 * 60e3;
+    if (!endHere) continue;
+    sessions++;
+    const cand = { start: watches[start].time, end: watches[i].time, count: i - start + 1 };
+    if (!binge || cand.end - cand.start > binge.end - binge.start) binge = cand;
+    start = i + 1;
+  }
+  const smallHours = watches.filter(w => w.time.getHours() >= 2 && w.time.getHours() < 5).length;
+  const mins = w => w.time.getHours() * 60 + w.time.getMinutes();
+  const latest = watches.filter(w => w.time.getHours() < 5).sort((a, b) => mins(b) - mins(a))[0] || null;
+
+  const STOP = new Set(('the a an of to in and for is on with my you your how why what this that it at from be are by vs not was were will can one has have just its it\'s like new every full about all into out our his her they them who when get got more most than then there here which some very much make made does did don\'t can\'t i\'m you\'re we me us so if or but no yes too also off over under after before first last best part day days time ever never only even still really video videos shorts short official episode ft feat live youtube channel hai hain ki ka ke ko se me mein nahi aur kya ye wo').split(' '));
+  const words = new Map();
+  for (const w of nonMusic) if (!/^https?:/.test(w.title))
+    for (const x of new Set(w.title.toLowerCase().match(/\p{L}[\p{L}']{2,}/gu) || []))
+      if (!STOP.has(x)) words.set(x, (words.get(x) || 0) + 1);
+  const topics = [...words.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const oneTimers = channels.filter(c => c[1] === 1).length;
+
+  const searchTerms = tally(searches, s => s.query.trim().toLowerCase()).slice(0, 8);
+
+  const total = watches.length;
+  const rangeStart = watches[0].time, rangeEnd = watches[watches.length - 1].time;
+  const spanDays = Math.max(1, Math.round((new Date(dayKey(rangeEnd) + 'T12:00') - new Date(dayKey(rangeStart) + 'T12:00')) / 864e5) + 1);
+  const partial = rangeStart > new Date(year, 0, 15) || (rangeEnd < new Date(year, 11, 1) && year < new Date().getFullYear());
+  const uniqueChannels = channels.length;
+  const topShare = channels.length ? channels[0][1] / total : 0;
+  const nightShare = night / total;
+  const perActiveDay = total / perDay.size;
+
+  // Personality: whichever trait is most pronounced relative to a "typical" baseline
+  const unit = musicWatches.length ? 'plays' : 'videos';
+  const traits = [
+    { key: 'owl',      score: nightShare / 0.18, emoji: '🦉', name: 'The Night Owl', desc: `${Math.round(nightShare*100)}% of your watching happened between 11pm and 4am. Sleep is optional, apparently.` },
+    { key: 'superfan', score: topShare / 0.08,   emoji: '💜', name: 'The Superfan', desc: `${Math.round(topShare*100)}% of everything you watched came from one channel. They should be paying you.` },
+    { key: 'explorer', score: (uniqueChannels / total) / 0.35, emoji: '🧭', name: 'The Explorer', desc: `${uniqueChannels.toLocaleString()} different channels. You don't have a comfort zone, you have a search bar.` },
+    { key: 'binger',   score: perActiveDay / 18, emoji: '🍿', name: 'The Binge Machine', desc: `${perActiveDay.toFixed(1)} ${unit} on an average active day. "Just one more" is a lifestyle.` },
+    { key: 'regular',  score: (perDay.size / spanDays) / 0.75, emoji: '📅', name: 'The Daily Regular', desc: `You showed up on ${perDay.size} days this year. YouTube is basically part of your routine.` },
+  ];
+  traits.sort((a, b) => b.score - a.score);
+
+  return {
+    year, total, minutes, rangeStart, rangeEnd, spanDays, partial,
+    videoCount: total - musicWatches.length, uniqueChannels, channels: channels.slice(0, 5), topVideo,
+    hours, months, dow, peakHour, peakMonth, peakDow, nightShare,
+    bigDay: { date: new Date(bigDayKey + 'T12:00'), count: bigDayCount },
+    streak: { len: best, end: new Date(bestEnd + 'T12:00') },
+    activeDays: perDay.size,
+    first: watches[0],
+    music: { total: musicWatches.length, artists: artists.slice(0, 5) },
+    searches: { total: searches.length, terms: searchTerms },
+    persona: traits[0],
+    topVideos, topSongs, songStreak, musicPeak, videoPeak, binge, sessions, smallHours, latest, topics, oneTimers,
+  };
+}
+
+/* =====================================================================
+   Rendering
+   ===================================================================== */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString();
+const hourLabel = h => `${(h % 12) || 12}${h < 12 ? 'am' : 'pm'}`;
+const fmtDate = d => `${MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
+
+function chart(values, labels, tipFmt, labelEvery = 1) {
+  const max = Math.max(...values, 1);
+  const peak = values.indexOf(max);
+  const cols = values.map((v, i) =>
+    `<div class="col${i === peak ? ' peak' : ''}" data-tip="${esc(tipFmt(i, v))}"><span style="height:0" data-h="${(v / max * 100).toFixed(1)}%"></span></div>`).join('');
+  const xl = labels.map((l, i) => `<em>${i % labelEvery === 0 ? esc(l) : ''}</em>`).join('');
+  return `<div class="chart interactive"><div class="plot">${cols}</div><div class="xl">${xl}</div></div>`;
+}
+
+function buildSlides(s) {
+  const hrs = Math.round(s.minutes / 60);
+  const u = s.music.total ? 'plays' : 'videos';
+  const out = [];
+
+  out.push(['g11', `
+    <div class="kicker in">Your ${s.year}</div>
+    <div class="big in d1">You watched a lot of YouTube this year.</div>
+    <div class="sub in d2">${s.partial ? `YouTube only kept your history from <b>${fmtDate(s.rangeStart)} to ${fmtDate(s.rangeEnd)}</b>, so that's the story we've got.` : `Let's see exactly how much.`} <b>Tap to continue →</b></div>`]);
+
+  out.push(['g1', `
+    <div class="kicker in">${s.partial ? `In ${s.spanDays} days you played` : 'This year you watched'}</div>
+    <div class="huge in d1" data-count="${s.total}">0</div>
+    <div class="mid in d2">${s.music.total ? 'videos &amp; songs' : 'videos'}</div>
+    <div class="sub in d3">${s.music.total ? `<b>${fmt(s.videoCount)}</b> videos and <b>${fmt(s.music.total)}</b> songs on YouTube Music. ` : ''}That's about <b>${fmt(hrs)} hours</b>, or <b>${(s.minutes / 1440).toFixed(1)} full days</b> of your life.<br><span style="font-size:13px;color:var(--ink-3)">Estimated from the gaps between videos. Takeout doesn't record durations.</span></div>`]);
+
+  out.push(['g2', `
+    <div class="kicker in">You hopped between</div>
+    <div class="huge in d1" data-count="${s.uniqueChannels}">0</div>
+    <div class="mid in d2">different channels</div>
+    <div class="sub in d3">${s.oneTimers > 10 ? `<b>${fmt(s.oneTimers)}</b> of them you watched exactly once. ` : ''}But one of them kept pulling you back…</div>`]);
+
+  if (s.channels.length) {
+    const [name, count] = s.channels[0];
+    out.push(['g4', `
+      <div class="kicker in">Your #1 channel</div>
+      <div class="big in d1">${esc(name)}</div>
+      <div class="sub in d2">You watched <b>${fmt(count)} videos</b> from them. ${count >= s.spanDays ? `That's <b>${(count / s.spanDays).toFixed(1)} a day</b>, every day.` : `That's about one every <b>${Math.round(s.spanDays / count)} days</b>.`}</div>`]);
+
+    out.push(['g5', `
+      <div class="kicker in">Your top channels</div>
+      <ol class="rank in d1">${s.channels.map(([n, c], i) =>
+        `<li><span class="n">${i + 1}</span><span class="t">${esc(n)}</span><span class="c">${fmt(c)} videos</span></li>`).join('')}</ol>`]);
+  }
+
+  if (s.topVideos.length && s.topVideos[0].count > 2) {
+    out.push(['g12', `
+      <div class="kicker in">Videos you kept coming back to</div>
+      <ol class="rank in d1">${s.topVideos.map((v, i) =>
+        `<li><span class="n">${i + 1}</span><span class="t">${esc(v.title)}<br><small>${esc(v.channel || '')}</small></span><span class="c">${v.count}×</span></li>`).join('')}</ol>`]);
+  }
+
+  if (s.topics.length >= 5) {
+    out.push(['g14', `
+      <div class="kicker in">What your videos were about</div>
+      <div class="big in d1">${esc(s.topics[0][0][0].toUpperCase() + s.topics[0][0].slice(1))}. Lots of it.</div>
+      <div class="sub in d2">It's in the title of <b>${fmt(s.topics[0][1])}</b> of your videos. Also big this year:</div>
+      <div class="chips in d3">${s.topics.slice(1, 10).map(([t]) => `<span>${esc(t)}</span>`).join('')}</div>`]);
+  }
+
+  if (s.topVideo && s.topVideo.count > 1) {
+    out.push(['g6', `
+      <img class="thumb in" src="https://i.ytimg.com/vi/${encodeURIComponent(s.topVideo.id)}/hqdefault.jpg" alt="" onerror="this.remove()">
+      <div class="kicker in d1">Your most replayed ${/ - Topic$/.test(s.topVideo.channel || '') ? 'song' : 'video'}</div>
+      <div class="mid in d2">${esc(s.topVideo.title)}</div>
+      <div class="sub in d3">${s.topVideo.channel ? esc(s.topVideo.channel.replace(/ - Topic$/, '')) + ' · ' : ''}<b>${s.topVideo.count} times</b>. Some things just hit different.</div>`]);
+  }
+
+  if (s.music.total > 20 && s.music.artists.length) {
+    out.push(['g2', `
+      <div class="kicker in">On YouTube Music</div>
+      <div class="huge in d1" data-count="${s.music.total}">0</div>
+      <div class="mid in d2">songs played</div>
+      <div class="sub in d3">Your top artists:</div>
+      <div class="chips in d3">${s.music.artists.map(([a]) => `<span>${esc(a)}</span>`).join('')}</div>`]);
+
+    if (s.topSongs.length >= 3) out.push(['g5', `
+      <div class="kicker in">Your top songs</div>
+      <ol class="rank in d1">${s.topSongs.map((t, i) =>
+        `<li><span class="n">${i + 1}</span><span class="t">${esc(t.title)} <small>${esc(t.artist)}</small></span><span class="c">${t.count} plays</span></li>`).join('')}</ol>`]);
+
+    if (s.songStreak && s.songStreak.len >= 4) out.push(['g13', `
+      <div class="kicker in">On repeat</div>
+      <div class="huge in d1">${s.songStreak.len}</div>
+      <div class="mid in d2">days in a row</div>
+      <div class="sub in d3">You played <b>${esc(s.songStreak.title)}</b> by ${esc(s.songStreak.artist)} ${s.songStreak.len} days straight, ending ${fmtDate(s.songStreak.end)}. Obsessed, respectfully.</div>`]);
+  }
+
+  out.push(['g7', `
+    <div class="kicker in">Prime time</div>
+    <div class="big in d1">${hourLabel(s.peakHour)}</div>
+    <div class="sub in d2">was your most-watched hour. ${s.nightShare > 0.12 ? `And <b>${Math.round(s.nightShare * 100)}%</b> of your ${u} were after 11pm. 👀` : `Your sleep schedule thanks you.`}</div>
+    <div class="in d3">${chart(s.hours, s.hours.map((_, h) => hourLabel(h)), (h, v) => `${hourLabel(h)}: ${fmt(v)} ${u}`, 3)}</div>`]);
+
+  if (s.musicPeak != null && s.videoPeak != null && Math.abs(s.musicPeak - s.videoPeak) >= 3) {
+    out.push(['g6', `
+      <div class="kicker in">Two different yous</div>
+      <div class="pair in d1">
+        <div class="tile"><div class="v">${hourLabel(s.musicPeak)}</div><div class="l">🎧 peak music hour</div></div>
+        <div class="tile"><div class="v">${hourLabel(s.videoPeak)}</div><div class="l">📺 peak video hour</div></div>
+      </div>
+      <div class="sub in d2">${s.musicPeak < s.videoPeak ? 'Music gets you through the day. Videos get you through the night.' : 'Videos by day, music by night.'}</div>`]);
+  }
+
+  out.push(['g3', `
+    <div class="kicker in">Your biggest month</div>
+    <div class="big in d1">${MONTHS_LONG[s.peakMonth]}</div>
+    <div class="sub in d2"><b>${fmt(s.months[s.peakMonth])} ${u}</b>. And <b>${DAYS[s.peakDow]}</b> was your favourite day of the week.</div>
+    <div class="in d3">${(() => { const a = s.rangeStart.getMonth(), b = s.rangeEnd.getMonth() + 1;
+      return chart(s.months.slice(a, b), MONTHS.slice(a, b).map(m => b - a > 6 ? m[0] : m), (i, v) => `${MONTHS_LONG[a + i]}: ${fmt(v)} ${u}${a + i === s.rangeEnd.getMonth() && s.rangeEnd.getDate() < 28 ? ' (so far)' : ''}`); })()}</div>`]);
+
+  out.push(['g9', `
+    <div class="kicker in">Records you set</div>
+    <div class="pair in d1">
+      <div class="tile"><div class="v">${fmt(s.bigDay.count)}</div><div class="l">${u} on ${fmtDate(s.bigDay.date)}, your biggest day</div></div>
+      <div class="tile"><div class="v">${s.streak.len}</div><div class="l">day streak, ending ${fmtDate(s.streak.end)}</div></div>
+      <div class="tile"><div class="v">${s.activeDays}</div><div class="l">days you opened YouTube${s.partial ? ` out of ${s.spanDays}` : ''}</div></div>
+      <div class="tile"><div class="v">${(s.total / s.activeDays).toFixed(1)}</div><div class="l">${u} on an average day</div></div>
+    </div>`]);
+
+  if (s.binge && s.binge.count >= 10) {
+    const bh = (s.binge.end - s.binge.start) / 36e5;
+    const tm = d => `${(d.getHours() % 12) || 12}:${String(d.getMinutes()).padStart(2, '0')}${d.getHours() < 12 ? 'am' : 'pm'}`;
+    out.push(['g7', `
+      <div class="kicker in">Your longest binge</div>
+      <div class="big in d1">${fmtDate(s.binge.start)}</div>
+      <div class="sub in d2"><b>${s.binge.count} ${u}</b> in <b>${bh.toFixed(1)} hours</b>, from ${tm(s.binge.start)} to ${tm(s.binge.end)}, never stopping for more than 30 minutes.</div>
+      ${s.latest && s.smallHours >= 5 ? `<div class="sub in d3">Plus <b>${s.smallHours} ${u}</b> between 2am and 5am. Your latest: <b>${esc(/^https?:/.test(s.latest.title) ? 'a since-removed video' : s.latest.title)}</b> at ${tm(s.latest.time)} on ${fmtDate(s.latest.time)}.</div>` : ''}`]);
+  }
+
+  if (s.first) {
+    out.push(['g8', `
+      <div class="kicker in">Where it all started</div>
+      <div class="sub in d1" style="margin-top:0">${s.partial ? 'The oldest thing YouTube still remembers you playing' : `Your first video of ${s.year}`}, on ${fmtDate(s.first.time)} at ${hourLabel(s.first.time.getHours())}:</div>
+      <div class="mid in d2" style="margin-top:14px">${esc(/^https?:/.test(s.first.title) ? 'A video that has since been removed' : s.first.title)}</div>
+      ${s.first.channel ? `<div class="sub in d3">${esc(s.first.channel.replace(/ - Topic$/, ''))}</div>` : ''}`]);
+  }
+
+  if (s.searches.terms.length >= 3) {
+    out.push(['g10', `
+      <div class="kicker in">You searched ${fmt(s.searches.total)} times</div>
+      <div class="big in d1">Mostly for…</div>
+      <div class="chips in d2">${s.searches.terms.map(([t]) => `<span>${esc(t)}</span>`).join('')}</div>`]);
+  }
+
+  out.push(['g11', `
+    <div class="emoji in">${s.persona.emoji}</div>
+    <div class="kicker in d1">Your viewer personality</div>
+    <div class="big in d2">${esc(s.persona.name)}</div>
+    <div class="sub in d3">${esc(s.persona.desc)}</div>`]);
+
+  out.push(['g1', `
+    <div class="kicker in">That's a wrap on ${s.year}</div>
+    <div class="big in d1">${fmt(s.total)} ${s.music.total ? 'plays' : 'videos'}.<br>${fmt(hrs)} hours.<br>${s.channels.length ? esc(s.channels[0][0]) + '.' : ''}</div>
+    <div class="end-btns interactive in d2">
+      <button class="btn" id="dl" type="button">Download share card</button>
+      <button class="btn ghost" id="again" type="button">Watch again</button>
+    </div>`]);
+
+  return out;
+}
+
+/* =====================================================================
+   Story player
+   ===================================================================== */
+let slides = [], idx = 0, currentStats = null;
+const $ = id => document.getElementById(id);
+
+function animateCount(el) {
+  const target = +el.dataset.count, t0 = performance.now(), dur = 1300;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(Math.round(target * e));
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function show(i) {
+  idx = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((el, j) => el.classList.toggle('active', j === idx));
+  [...$('bars').children].forEach((b, j) => { b.className = j < idx ? 'done' : j === idx ? 'on' : ''; });
+  const cur = slides[idx];
+  cur.querySelectorAll('[data-count]').forEach(animateCount);
+  cur.querySelectorAll('.col span').forEach(sp => { sp.style.height = '0'; });
+  setTimeout(() => cur.querySelectorAll('.col span').forEach(sp => { sp.style.height = sp.dataset.h; }), 450);
+}
+
+function startStory(stats) {
+  currentStats = stats;
+  const defs = buildSlides(stats);
+  $('slides').innerHTML = defs.map(([bg, html]) => `<div class="slide ${bg}">${html}</div>`).join('');
+  slides = [...$('slides').children];
+  $('bars').innerHTML = slides.map(() => '<i><b></b></i>').join('');
+  $('landing').style.display = 'none';
+  $('story').classList.add('show');
+  const dl = $('dl'); if (dl) dl.onclick = e => { e.stopPropagation(); downloadCard(stats); };
+  const again = $('again'); if (again) again.onclick = e => { e.stopPropagation(); show(0); };
+  show(0);
+}
+
+$('tapR').onclick = () => show(idx + 1);
+$('tapL').onclick = () => show(idx - 1);
+$('restart').onclick = () => show(0);
+$('close').onclick = () => { $('story').classList.remove('show'); $('landing').style.display = ''; };
+document.addEventListener('keydown', e => {
+  if (!$('story').classList.contains('show')) return;
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); show(idx + 1); }
+  if (e.key === 'ArrowLeft') show(idx - 1);
+  if (e.key === 'Escape') $('close').click();
+});
+
+// Chart tooltips
+const tip = $('tip');
+document.addEventListener('mousemove', e => {
+  const col = e.target.closest && e.target.closest('.col');
+  if (!col) { tip.classList.remove('show'); return; }
+  const r = col.getBoundingClientRect();
+  tip.textContent = col.dataset.tip;
+  tip.style.left = (r.left + r.width / 2) + 'px';
+  tip.style.top = (r.top + r.height - parseFloat(col.firstElementChild.style.height || 0) / 100 * r.height - 8) + 'px';
+  tip.classList.add('show');
+});
+
+/* =====================================================================
+   Share card (1080x1920, drawn on canvas, no external libs)
+   ===================================================================== */
+function drawCard(s) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 1080, 1920);
+  g.addColorStop(0, '#ff2d55'); g.addColorStop(.55, '#b0249e'); g.addColorStop(1, '#3b1cff');
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  const F = w => `${w} {s}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+  const font = (w, px) => F(w).replace('{s}', px);
+  const fit = (text, w, px, maxW) => { let p = px; x.font = font(w, p); while (x.measureText(text).width > maxW && p > 20) { p -= 2; x.font = font(w, p); } return text; };
+
+  x.fillStyle = '#fff';
+  x.font = font(800, 44); x.fillText('YOUTUBE WRAPPED', 90, 170);
+  x.font = font(900, 180); x.fillText(String(s.year), 80, 360);
+  if (s.partial) { x.globalAlpha = .75; x.font = font(600, 36); x.fillText(`${fmtDate(s.rangeStart)} – ${fmtDate(s.rangeEnd)}`, 90, 420); x.globalAlpha = 1; }
+
+  x.font = font(700, 40); x.globalAlpha = .75; x.fillText('Top channels', 90, 500); x.globalAlpha = 1;
+  s.channels.slice(0, 5).forEach(([n], i) => {
+    const y = 580 + i * 82;
+    x.globalAlpha = .6; x.font = font(900, 52); x.fillText(String(i + 1), 90, y); x.globalAlpha = 1;
+    fit(n, 800, 52, 820); x.fillText(n, 160, y);
+  });
+
+  const stats = [
+    [fmt(s.total), s.music.total ? 'videos & songs' : 'videos watched'],
+    [fmt(Math.round(s.minutes / 60)), 'hours (est.)'],
+    [fmt(s.uniqueChannels), 'channels'],
+    [String(s.streak.len), 'day streak'],
+  ];
+  stats.forEach(([v, l], i) => {
+    const cx = 90 + (i % 2) * 460, cy = 1120 + Math.floor(i / 2) * 230;
+    x.font = font(900, 110); x.fillText(v, cx, cy);
+    x.globalAlpha = .75; x.font = font(600, 38); x.fillText(l, cx, cy + 56); x.globalAlpha = 1;
+  });
+
+  x.fillStyle = 'rgba(0,0,0,.22)';
+  x.beginPath(); x.roundRect(70, 1560, 940, 220, 40); x.fill();
+  x.fillStyle = '#fff';
+  x.globalAlpha = .75; x.font = font(700, 36); x.fillText('Viewer personality', 120, 1630); x.globalAlpha = 1;
+  const pname = `${s.persona.emoji} ${s.persona.name}`;
+  fit(pname, 900, 76, 840); x.fillText(pname, 120, 1730);
+
+  return c;
+}
+
+function downloadCard(s) {
+  const c = drawCard(s);
+  const a = document.createElement('a');
+  a.download = `youtube-wrapped-${s.year}.png`;
+  a.href = c.toDataURL('image/png');
+  a.click();
+}
+
+/* =====================================================================
+   Loading + demo data
+   ===================================================================== */
+let allEntries = [];
+
+function offerYears(entries) {
+  allEntries = entries;
+  const years = [...new Set(entries.filter(e => e.kind === 'watch').map(e => e.time.getFullYear()))].sort((a, b) => b - a);
+  const watches = entries.filter(e => e.kind === 'watch').length;
+  if (!years.length) { $('status').textContent = "Couldn't find any watched videos in that file. Is it watch-history?"; return; }
+  $('status').textContent = `Found ${fmt(watches)} videos and songs across ${years.length} year${years.length > 1 ? 's' : ''}. Pick a year:`;
+  const yp = $('year-pick'); yp.innerHTML = ''; yp.classList.add('show');
+  years.forEach((y, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (i ? ' ghost' : ''); b.type = 'button'; b.textContent = y;
+    b.onclick = () => { const st = computeStats(allEntries, y); if (st) startStory(st); };
+    yp.appendChild(b);
+  });
+}
+
+async function handleFiles(files) {
+  $('status').textContent = 'Reading your history…';
+  try {
+    const parts = await Promise.all([...files].map(parseFile));
+    offerYears(parts.flat());
+  } catch (err) {
+    console.error(err);
+    $('status').textContent = 'Could not read that file: ' + err.message;
+  }
+}
+
+$('file').onchange = e => handleFiles(e.target.files);
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+$('demo').onclick = e => { e.preventDefault(); e.stopPropagation(); offerYears(makeDemo()); };
+
+function makeDemo() {
+  // Invented channels/titles, seeded RNG so the demo is stable.
+  let seed = 42; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = (arr, skew = 1.6) => arr[Math.floor(Math.pow(rnd(), skew) * arr.length)];
+  const channels = ['Circuit Breakdown', 'Late Night Lofi Radio', 'The Pocket Chef', 'Orbital Mechanics Club', 'Street Food Atlas',
+    'Pixel Workshop', 'Daily Market Minute', 'Couch Cricket', 'Quiet Trails', 'History in Ten', 'Synth Garage', 'Clean Code Corner',
+    'Weekend Builds', 'Comedy Basement', 'The Long Read Aloud', 'Football Tactics Lab', 'Tiny Apartment Tours', 'Bass Lessons Daily'];
+  const nouns = ['the cheapest laptop', 'a 3-hour train ride', 'my first marathon', 'a 100-year-old recipe', 'every Mars mission',
+    'a tiny house', 'the perfect espresso', 'a broken synth', 'one week offline', 'the final over', 'a vintage camera', 'a rust rewrite'];
+  const forms = n => [`I tried ${n} so you don't have to`, `Why ${n} changed everything`, `The truth about ${n}`, `${n[0].toUpperCase() + n.slice(1)}, explained`, `Ranking ${n}`];
+  const vids = [];
+  for (let i = 0; i < 260; i++) { const n = pick(nouns, 1); vids.push({ id: 'demo' + i.toString(36).padStart(7, '0'), title: pick(forms(n), 1), channel: pick(channels) }); }
+  const artists = ['Neon Harbor - Topic', 'The Paper Kites Club - Topic', 'Mira Vale - Topic', 'Static Bloom - Topic'];
+  const out = [];
+  const start = new Date(2026, 0, 1).getTime(), end = new Date(2026, 11, 3).getTime();
+  for (let t = start; t < end; t += 864e5) {
+    const d = new Date(t);
+    if (rnd() < 0.12) continue;
+    const weekend = d.getDay() === 0 || d.getDay() === 6;
+    const n = Math.floor(rnd() * (weekend ? 26 : 14)) + (d.getMonth() === 6 ? 8 : 0);
+    let cursor = t + (rnd() < .5 ? 19 : 12) * 36e5 + rnd() * 3 * 36e5;
+    for (let k = 0; k < n; k++) {
+      const v = rnd() < .06 ? vids[3] : pick(vids, 1.3);
+      out.push({ kind: 'watch', title: v.title, videoId: v.id, channel: v.channel, time: new Date(cursor), music: false, ad: false });
+      cursor += (4 + rnd() * 16) * 6e4;
+      if (rnd() < .15) cursor += rnd() * 3 * 36e5;
+    }
+    if (rnd() < .4) for (let k = 0; k < 4; k++) {
+      out.push({ kind: 'watch', title: 'Song ' + k, videoId: 'song' + Math.floor(rnd() * 40), channel: pick(artists), time: new Date(t + (7 + Math.floor(rnd() * 14)) * 36e5 + k * 2e5), music: true, ad: false });
+    }
+    if (rnd() < .5) out.push({ kind: 'search', query: pick(['espresso tutorial', 'how to fix synth', 'mars landing', 'lofi beats', 'football tactics', 'cheap laptop 2026', 'marathon training']), time: new Date(t + 20 * 36e5) });
+  }
+  return out;
+}
+</script>
+</body>
+</html>

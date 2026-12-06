@@ -1,0 +1,10 @@
+# Your personal Takeout export: never commit it
+data/
+Takeout/
+*.zip
+watch-history.*
+search-history.*
+
+# Local tooling
+.claude/
+.DS_Store
